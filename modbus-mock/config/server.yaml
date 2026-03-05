@@ -1,0 +1,17 @@
+server:
+  host: "0.0.0.0"
+  port: 502
+  log_level: "INFO"
+
+web:
+  enabled: true
+  host: "0.0.0.0"
+  port: 8080
+
+simulation:
+  enabled: true
+  tick_interval: 1.0
+
+logging:
+  log_requests: true
+  max_log_entries: 1000

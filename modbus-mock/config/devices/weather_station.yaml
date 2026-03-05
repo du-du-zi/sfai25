@@ -1,0 +1,111 @@
+# Unit 2 — 기상대 (외부 센서)
+# 센서 패턴: [float32_low, float32_high, status] (3 레지스터)
+# status: 0=READY(정상), 1=ERROR
+device:
+  name: "기상대"
+  unit_id: 2
+  description: "외부 기상 관측 장비"
+
+holding_registers:
+  # --- 온도 (addr 203-205) ---
+  - address: 203
+    name: "기상대-온도"
+    type: float32
+    unit: "℃"
+    default: 22.5
+    writable: false
+    simulation:
+      type: "sine_wave"
+      amplitude: 5.0
+      period: 300
+      offset: 22.5
+
+  - address: 205
+    name: "기상대-온도-상태"
+    type: uint16
+    default: 0
+    writable: false
+
+  # --- 습도 (addr 212-214) ---
+  - address: 212
+    name: "기상대-습도"
+    type: float32
+    unit: "%"
+    default: 65.0
+    writable: false
+    simulation:
+      type: "random_walk"
+      range: 3.0
+
+  - address: 214
+    name: "기상대-습도-상태"
+    type: uint16
+    default: 0
+    writable: false
+
+  # --- 감우 (addr 218-220) ---
+  - address: 218
+    name: "기상대-감우"
+    type: float32
+    unit: "mm"
+    default: 0.0
+    writable: false
+
+  - address: 220
+    name: "기상대-감우-상태"
+    type: uint16
+    default: 0
+    writable: false
+
+  # --- 일사 (addr 227-229) ---
+  - address: 227
+    name: "기상대-일사"
+    type: float32
+    unit: "W/m²"
+    default: 450.0
+    writable: false
+    simulation:
+      type: "sine_wave"
+      amplitude: 300.0
+      period: 600
+      offset: 450.0
+
+  - address: 229
+    name: "기상대-일사-상태"
+    type: uint16
+    default: 0
+    writable: false
+
+  # --- 풍속 (addr 230-232) ---
+  - address: 230
+    name: "기상대-풍속"
+    type: float32
+    unit: "m/s"
+    default: 2.5
+    writable: false
+    simulation:
+      type: "random_walk"
+      range: 1.0
+
+  - address: 232
+    name: "기상대-풍속-상태"
+    type: uint16
+    default: 0
+    writable: false
+
+  # --- 풍향 (addr 233-235) ---
+  - address: 233
+    name: "기상대-풍향"
+    type: float32
+    unit: "°"
+    default: 180.0
+    writable: false
+    simulation:
+      type: "random_walk"
+      range: 15.0
+
+  - address: 235
+    name: "기상대-풍향-상태"
+    type: uint16
+    default: 0
+    writable: false

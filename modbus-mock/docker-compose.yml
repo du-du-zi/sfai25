@@ -1,0 +1,17 @@
+services:
+  modbus-mock:
+    build: .
+    ports:
+      - "502:502"     # Modbus TCP (대회 표준 포트)
+      - "8080:8080"   # 웹 대시보드
+    volumes:
+      - ./config:/app/config
+    environment:
+      - LOG_LEVEL=INFO
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import socket; s=socket.create_connection(('localhost',502),timeout=2); s.close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 3

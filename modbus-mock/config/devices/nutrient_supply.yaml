@@ -1,0 +1,165 @@
+# Unit 5 — 양액기
+# 센서 읽기: float32 + status (3 regs)
+# 상태 읽기: addr 401 (6 regs)
+# 명령 쓰기: addr 504
+device:
+  name: "양액기"
+  unit_id: 5
+  description: "양액 공급 장치"
+
+holding_registers:
+  # ═══════════════════════════════════════
+  # 센서 읽기 영역
+  # ═══════════════════════════════════════
+
+  # --- 양액 EC (addr 204-206) ---
+  - address: 204
+    name: "양액-EC"
+    type: float32
+    unit: "dS/m"
+    default: 2.0
+    writable: false
+    simulation:
+      type: "random_walk"
+      range: 0.1
+
+  - address: 206
+    name: "양액-EC-상태"
+    type: uint16
+    default: 0
+    writable: false
+
+  # --- 양액 pH (addr 213-215) ---
+  - address: 213
+    name: "양액-pH"
+    type: float32
+    unit: ""
+    default: 6.2
+    writable: false
+    simulation:
+      type: "random_walk"
+      range: 0.05
+
+  - address: 215
+    name: "양액-pH-상태"
+    type: uint16
+    default: 0
+    writable: false
+
+  # --- 양액 누적유량 (addr 225-227) ---
+  - address: 225
+    name: "양액-누적유량"
+    type: float32
+    unit: "L"
+    default: 1500.0
+    writable: false
+    simulation:
+      type: "increment"
+      interval: 60
+
+  - address: 227
+    name: "양액-유량-상태"
+    type: uint16
+    default: 0
+    writable: false
+
+  # ═══════════════════════════════════════
+  # 양액기 상태 영역 (addr 401-406)
+  # [opid, status, time_high, time_low, ec_high, ec_low]
+  # status: 0=READY, 1=ERROR, 401=PREPARING, 402=SUPPLYING, 403=FINISHING
+  # ═══════════════════════════════════════
+
+  - address: 401
+    name: "양액기-opid"
+    type: uint16
+    default: 0
+    writable: false
+
+  - address: 402
+    name: "양액기-상태"
+    type: uint16
+    default: 0
+    writable: false
+    values:
+      0: "READY"
+      1: "ERROR"
+      401: "PREPARING"
+      402: "SUPPLYING"
+      403: "FINISHING"
+
+  - address: 403
+    name: "양액기-잔여시간H"
+    type: uint16
+    default: 0
+    writable: false
+
+  - address: 404
+    name: "양액기-잔여시간L"
+    type: uint16
+    default: 0
+    writable: false
+
+  - address: 405
+    name: "양액기-설정EC-H"
+    type: uint16
+    default: 0
+    writable: false
+
+  - address: 406
+    name: "양액기-설정EC-L"
+    type: uint16
+    default: 0
+    writable: false
+
+  # ═══════════════════════════════════════
+  # 명령 쓰기 영역 (addr 504+)
+  # [cmd, opid, time_h, time_l, ec_h, ec_l, ph_h, ph_l]
+  # ═══════════════════════════════════════
+
+  - address: 504
+    name: "양액기-명령"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 505
+    name: "양액기-명령opid"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 506
+    name: "양액기-시간H"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 507
+    name: "양액기-시간L"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 508
+    name: "양액기-EC-H"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 509
+    name: "양액기-EC-L"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 510
+    name: "양액기-pH-H"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 511
+    name: "양액기-pH-L"
+    type: uint16
+    default: 0
+    writable: true

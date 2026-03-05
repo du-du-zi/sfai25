@@ -1,0 +1,544 @@
+# Unit 4 — 스위치 / 개폐장치 (액추에이터)
+# 상태 읽기: 200 + idx (스위치: 4 regs, 개폐장치: 5 regs)
+# 명령 쓰기: 500 + idx
+#
+# 스위치 idx = 3 + 4*n  → n=0(FCU팬):203, n=1(FCU순환):207, n=2(CO2):211, n=3(유동팬):215, n=4(FOG):219
+# 개폐장치 idx = 67 + 5*n → n=0(천창좌):267, n=1(천창우):272, n=2(스크린):277, n=3(보온커튼):282
+#
+# 상태 레지스터: [opid, status_code, time_lo, time_hi, (degree)]
+# status_code: 0=READY, 1=ERROR, 201=WORKING, 301=OPENING, 302=CLOSING
+device:
+  name: "액추에이터"
+  unit_id: 4
+  description: "스위치(FCU팬/FCU순환/CO2/유동팬/FOG) 및 개폐장치(천창좌/천창우/스크린/보온커튼)"
+
+holding_registers:
+  # ═══════════════════════════════════════
+  # 스위치 상태 읽기 영역
+  # ═══════════════════════════════════════
+
+  # --- FCU팬 (n=0, addr 203-206) ---
+  - address: 203
+    name: "FCU팬-opid"
+    type: uint16
+    default: 0
+    writable: false
+
+  - address: 204
+    name: "FCU팬-상태"
+    type: uint16
+    default: 0
+    writable: false
+    values:
+      0: "READY"
+      1: "ERROR"
+      201: "WORKING"
+
+  - address: 205
+    name: "FCU팬-잔여시간L"
+    type: uint16
+    default: 0
+    writable: false
+
+  - address: 206
+    name: "FCU팬-잔여시간H"
+    type: uint16
+    default: 0
+    writable: false
+
+  # --- FCU순환 (n=1, addr 207-210) ---
+  - address: 207
+    name: "FCU순환-opid"
+    type: uint16
+    default: 0
+    writable: false
+
+  - address: 208
+    name: "FCU순환-상태"
+    type: uint16
+    default: 0
+    writable: false
+    values:
+      0: "READY"
+      1: "ERROR"
+      201: "WORKING"
+
+  - address: 209
+    name: "FCU순환-잔여시간L"
+    type: uint16
+    default: 0
+    writable: false
+
+  - address: 210
+    name: "FCU순환-잔여시간H"
+    type: uint16
+    default: 0
+    writable: false
+
+  # --- CO2 (n=2, addr 211-214) ---
+  - address: 211
+    name: "CO2-opid"
+    type: uint16
+    default: 0
+    writable: false
+
+  - address: 212
+    name: "CO2-상태"
+    type: uint16
+    default: 0
+    writable: false
+    values:
+      0: "READY"
+      1: "ERROR"
+      201: "WORKING"
+
+  - address: 213
+    name: "CO2-잔여시간L"
+    type: uint16
+    default: 0
+    writable: false
+
+  - address: 214
+    name: "CO2-잔여시간H"
+    type: uint16
+    default: 0
+    writable: false
+
+  # --- 유동팬 (n=3, addr 215-218) ---
+  - address: 215
+    name: "유동팬-opid"
+    type: uint16
+    default: 0
+    writable: false
+
+  - address: 216
+    name: "유동팬-상태"
+    type: uint16
+    default: 0
+    writable: false
+    values:
+      0: "READY"
+      1: "ERROR"
+      201: "WORKING"
+
+  - address: 217
+    name: "유동팬-잔여시간L"
+    type: uint16
+    default: 0
+    writable: false
+
+  - address: 218
+    name: "유동팬-잔여시간H"
+    type: uint16
+    default: 0
+    writable: false
+
+  # --- FOG (n=4, addr 219-222) ---
+  - address: 219
+    name: "FOG-opid"
+    type: uint16
+    default: 0
+    writable: false
+
+  - address: 220
+    name: "FOG-상태"
+    type: uint16
+    default: 0
+    writable: false
+    values:
+      0: "READY"
+      1: "ERROR"
+      201: "WORKING"
+
+  - address: 221
+    name: "FOG-잔여시간L"
+    type: uint16
+    default: 0
+    writable: false
+
+  - address: 222
+    name: "FOG-잔여시간H"
+    type: uint16
+    default: 0
+    writable: false
+
+  # ═══════════════════════════════════════
+  # 개폐장치 상태 읽기 영역
+  # ═══════════════════════════════════════
+
+  # --- 천창좌 (n=0, addr 267-271) ---
+  - address: 267
+    name: "천창좌-opid"
+    type: uint16
+    default: 0
+    writable: false
+
+  - address: 268
+    name: "천창좌-상태"
+    type: uint16
+    default: 0
+    writable: false
+    values:
+      0: "READY"
+      1: "ERROR"
+      301: "OPENING"
+      302: "CLOSING"
+
+  - address: 269
+    name: "천창좌-잔여시간L"
+    type: uint16
+    default: 0
+    writable: false
+
+  - address: 270
+    name: "천창좌-잔여시간H"
+    type: uint16
+    default: 0
+    writable: false
+
+  - address: 271
+    name: "천창좌-개도"
+    type: uint16
+    unit: "%"
+    default: 0
+    writable: false
+
+  # --- 천창우 (n=1, addr 272-276) ---
+  - address: 272
+    name: "천창우-opid"
+    type: uint16
+    default: 0
+    writable: false
+
+  - address: 273
+    name: "천창우-상태"
+    type: uint16
+    default: 0
+    writable: false
+    values:
+      0: "READY"
+      1: "ERROR"
+      301: "OPENING"
+      302: "CLOSING"
+
+  - address: 274
+    name: "천창우-잔여시간L"
+    type: uint16
+    default: 0
+    writable: false
+
+  - address: 275
+    name: "천창우-잔여시간H"
+    type: uint16
+    default: 0
+    writable: false
+
+  - address: 276
+    name: "천창우-개도"
+    type: uint16
+    unit: "%"
+    default: 0
+    writable: false
+
+  # --- 스크린 (n=2, addr 277-281) ---
+  - address: 277
+    name: "스크린-opid"
+    type: uint16
+    default: 0
+    writable: false
+
+  - address: 278
+    name: "스크린-상태"
+    type: uint16
+    default: 0
+    writable: false
+    values:
+      0: "READY"
+      1: "ERROR"
+      301: "OPENING"
+      302: "CLOSING"
+
+  - address: 279
+    name: "스크린-잔여시간L"
+    type: uint16
+    default: 0
+    writable: false
+
+  - address: 280
+    name: "스크린-잔여시간H"
+    type: uint16
+    default: 0
+    writable: false
+
+  - address: 281
+    name: "스크린-개도"
+    type: uint16
+    unit: "%"
+    default: 0
+    writable: false
+
+  # --- 보온커튼 (n=3, addr 282-286) ---
+  - address: 282
+    name: "보온커튼-opid"
+    type: uint16
+    default: 0
+    writable: false
+
+  - address: 283
+    name: "보온커튼-상태"
+    type: uint16
+    default: 0
+    writable: false
+    values:
+      0: "READY"
+      1: "ERROR"
+      301: "OPENING"
+      302: "CLOSING"
+
+  - address: 284
+    name: "보온커튼-잔여시간L"
+    type: uint16
+    default: 0
+    writable: false
+
+  - address: 285
+    name: "보온커튼-잔여시간H"
+    type: uint16
+    default: 0
+    writable: false
+
+  - address: 286
+    name: "보온커튼-개도"
+    type: uint16
+    unit: "%"
+    default: 0
+    writable: false
+
+  # ═══════════════════════════════════════
+  # 명령 쓰기 영역 (500+idx)
+  # ═══════════════════════════════════════
+
+  # --- FCU팬 명령 (503-506) ---
+  - address: 503
+    name: "FCU팬-명령"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 504
+    name: "FCU팬-명령opid"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 505
+    name: "FCU팬-명령시간L"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 506
+    name: "FCU팬-명령시간H"
+    type: uint16
+    default: 0
+    writable: true
+
+  # --- FCU순환 명령 (507-510) ---
+  - address: 507
+    name: "FCU순환-명령"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 508
+    name: "FCU순환-명령opid"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 509
+    name: "FCU순환-명령시간L"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 510
+    name: "FCU순환-명령시간H"
+    type: uint16
+    default: 0
+    writable: true
+
+  # --- CO2 명령 (511-514) ---
+  - address: 511
+    name: "CO2-명령"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 512
+    name: "CO2-명령opid"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 513
+    name: "CO2-명령시간L"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 514
+    name: "CO2-명령시간H"
+    type: uint16
+    default: 0
+    writable: true
+
+  # --- 유동팬 명령 (515-518) ---
+  - address: 515
+    name: "유동팬-명령"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 516
+    name: "유동팬-명령opid"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 517
+    name: "유동팬-명령시간L"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 518
+    name: "유동팬-명령시간H"
+    type: uint16
+    default: 0
+    writable: true
+
+  # --- FOG 명령 (519-522) ---
+  - address: 519
+    name: "FOG-명령"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 520
+    name: "FOG-명령opid"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 521
+    name: "FOG-명령시간L"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 522
+    name: "FOG-명령시간H"
+    type: uint16
+    default: 0
+    writable: true
+
+  # --- 천창좌 명령 (567-570) ---
+  - address: 567
+    name: "천창좌-명령"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 568
+    name: "천창좌-명령opid"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 569
+    name: "천창좌-명령시간L"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 570
+    name: "천창좌-명령시간H"
+    type: uint16
+    default: 0
+    writable: true
+
+  # --- 천창우 명령 (572-575) ---
+  - address: 572
+    name: "천창우-명령"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 573
+    name: "천창우-명령opid"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 574
+    name: "천창우-명령시간L"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 575
+    name: "천창우-명령시간H"
+    type: uint16
+    default: 0
+    writable: true
+
+  # --- 스크린 명령 (577-580) ---
+  - address: 577
+    name: "스크린-명령"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 578
+    name: "스크린-명령opid"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 579
+    name: "스크린-명령시간L"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 580
+    name: "스크린-명령시간H"
+    type: uint16
+    default: 0
+    writable: true
+
+  # --- 보온커튼 명령 (582-585) ---
+  - address: 582
+    name: "보온커튼-명령"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 583
+    name: "보온커튼-명령opid"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 584
+    name: "보온커튼-명령시간L"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 585
+    name: "보온커튼-명령시간H"
+    type: uint16
+    default: 0
+    writable: true

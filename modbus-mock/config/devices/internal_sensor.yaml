@@ -1,0 +1,109 @@
+# Unit 3 — 내부 센서 (온실 환경)
+# 센서 패턴: [float32_low, float32_high, status] (3 레지스터)
+device:
+  name: "내부센서"
+  unit_id: 3
+  description: "온실 내부 환경 센서"
+
+holding_registers:
+  # --- 내부 온도 (addr 203-205) ---
+  - address: 203
+    name: "내부-온도"
+    type: float32
+    unit: "℃"
+    default: 25.0
+    writable: false
+    simulation:
+      type: "random_walk"
+      range: 0.3
+
+  - address: 205
+    name: "내부-온도-상태"
+    type: uint16
+    default: 0
+    writable: false
+
+  # --- 내부 습도 (addr 212-214) ---
+  - address: 212
+    name: "내부-습도"
+    type: float32
+    unit: "%"
+    default: 70.0
+    writable: false
+    simulation:
+      type: "random_walk"
+      range: 2.0
+
+  - address: 214
+    name: "내부-습도-상태"
+    type: uint16
+    default: 0
+    writable: false
+
+  # --- CO2 (addr 239-241) ---
+  - address: 239
+    name: "내부-이산화탄소"
+    type: float32
+    unit: "ppm"
+    default: 500.0
+    writable: false
+    simulation:
+      type: "random_walk"
+      range: 30.0
+
+  - address: 241
+    name: "내부-CO2-상태"
+    type: uint16
+    default: 0
+    writable: false
+
+  # --- 배지 EC (addr 242-244) ---
+  - address: 242
+    name: "배지-EC"
+    type: float32
+    unit: "dS/m"
+    default: 2.5
+    writable: false
+    simulation:
+      type: "random_walk"
+      range: 0.1
+
+  - address: 244
+    name: "배지-EC-상태"
+    type: uint16
+    default: 0
+    writable: false
+
+  # --- 배지 함수율 (addr 248-250) ---
+  - address: 248
+    name: "배지-함수율"
+    type: float32
+    unit: "%"
+    default: 45.0
+    writable: false
+    simulation:
+      type: "random_walk"
+      range: 1.5
+
+  - address: 250
+    name: "배지-함수율-상태"
+    type: uint16
+    default: 0
+    writable: false
+
+  # --- 배지 온도 (addr 257-259) ---
+  - address: 257
+    name: "배지-온도"
+    type: float32
+    unit: "℃"
+    default: 22.0
+    writable: false
+    simulation:
+      type: "random_walk"
+      range: 0.2
+
+  - address: 259
+    name: "배지-온도-상태"
+    type: uint16
+    default: 0
+    writable: false
