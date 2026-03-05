@@ -257,14 +257,20 @@ class SimulationEngine:
         self._last_tick = time.monotonic()
         while True:
             await asyncio.sleep(self._config.tick_interval)
-            if self._paused:
-                continue
             now = time.monotonic()
             elapsed = now - self._last_tick
             self._last_tick = now
-            await self._tick(elapsed)
 
-    async def _tick(self, elapsed: float) -> None:
+            # 센서 시뮬레이션: pause 시 멈춤 (값 고정)
+            if not self._paused:
+                await self._tick_sensors(elapsed)
+
+            # 액추에이터 상태 머신: pause 중에도 항상 동작
+            # → 센서값 고정 후 구동기 명령 테스트 가능
+            await self._tick_actuators()
+
+    async def _tick_sensors(self, elapsed: float) -> None:
+        """센서값 자동 갱신 (random_walk, sine_wave 등)"""
         for dev in self._devices:
             for reg_type, regs in [
                 (RegisterType.HOLDING, dev.holding_registers),
@@ -280,7 +286,6 @@ class SimulationEngine:
 
                     try:
                         if cfg.type == "float32":
-                            # float32: 2 워드 읽기 → float 디코딩 → 시뮬레이션 → 2 워드 쓰기
                             current_words = await self._store.read(
                                 dev.unit_id, reg_type, cfg.address, count=2
                             )
@@ -308,7 +313,8 @@ class SimulationEngine:
                     except Exception as e:
                         logger.debug("Simulation tick error unit=%d addr=%d: %s", dev.unit_id, cfg.address, e)
 
-        # 액추에이터 상태 머신 tick
+    async def _tick_actuators(self) -> None:
+        """액추에이터 상태 머신 — 명령 감지 + 상태 전이 (항상 동작)"""
         for actuator in self._actuators:
             try:
                 await actuator.tick()
