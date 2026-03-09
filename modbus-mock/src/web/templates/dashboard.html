@@ -93,6 +93,24 @@
   </div>
 </div>
 
+<!-- 오버라이드 모달 -->
+<div id="override-modal" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+  <div class="bg-white rounded-xl shadow-xl w-96 p-6">
+    <h3 class="font-bold text-gray-800 mb-1" id="ovr-modal-title">센서 수동 제어</h3>
+    <p class="text-xs text-gray-500 mb-3" id="ovr-modal-desc"></p>
+    <div id="ovr-input-section">
+      <label class="text-xs text-gray-600 mb-1 block">값 입력 (시뮬레이션 중단, 수동 고정)</label>
+      <input id="ovr-modal-input" type="number" step="any"
+        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-purple-400">
+    </div>
+    <div class="flex gap-2 justify-end">
+      <button onclick="closeOverrideModal()" class="px-4 py-2 text-sm rounded-lg bg-gray-100 hover:bg-gray-200">취소</button>
+      <button id="ovr-release-btn" onclick="releaseOverride()" class="hidden px-4 py-2 text-sm rounded-lg bg-orange-500 text-white hover:bg-orange-600">자동 복귀</button>
+      <button onclick="submitOverride()" class="px-4 py-2 text-sm rounded-lg bg-purple-600 text-white hover:bg-purple-700">수동 설정</button>
+    </div>
+  </div>
+</div>
+
 <script>
 // ── State ──────────────────────────────────────────────────────
 let currentUnitId = {{ devices[0].unit_id if devices else 'null' }};
@@ -281,18 +299,25 @@ function buildRegTable(title, registers, regType, unitId) {
           <th class="border border-gray-200 px-2 py-1 text-left w-12">Addr</th>
           <th class="border border-gray-200 px-2 py-1 text-left">이름</th>
           <th class="border border-gray-200 px-2 py-1 text-right w-32">값</th>
-          <th class="border border-gray-200 px-2 py-1 text-center w-12"></th>
+          <th class="border border-gray-200 px-2 py-1 text-center w-24"></th>
         </tr>
       </thead>
       <tbody id="reg-${regType}-${unitId}">
         ${registers.map(r => `
           <tr class="reg-row" id="row-${regType}-${r.address}">
             <td class="border border-gray-200 px-2 py-1 text-gray-400">${r.address}</td>
-            <td class="border border-gray-200 px-2 py-1">${r.name}${r.unit ? `<span class="text-gray-400 text-xs ml-1">(${r.unit})</span>` : ''}</td>
+            <td class="border border-gray-200 px-2 py-1">
+              ${r.name}${r.unit ? `<span class="text-gray-400 text-xs ml-1">(${r.unit})</span>` : ''}
+              ${r.overridden ? '<span class="ml-1 text-xs px-1 py-0.5 bg-orange-100 text-orange-600 rounded font-semibold">수동</span>' : ''}
+            </td>
             <td class="border border-gray-200 px-2 py-1 text-right font-mono" id="val-${regType}-${r.address}">${r.display_value}</td>
             <td class="border border-gray-200 px-2 py-1 text-center">
               ${r.writable ? `<button onclick="openEdit(${unitId},'${regType}',${r.address},'${r.name}',${r.raw_value})"
                 class="text-blue-500 hover:text-blue-700 text-xs">✏️</button>` : ''}
+              ${(!r.writable && r.has_simulation) ? `
+                <button onclick="openOverride(${unitId},'${regType}',${r.address},'${r.name}',${r.raw_value},${r.overridden})"
+                  class="text-xs ${r.overridden ? 'text-orange-500 hover:text-orange-700' : 'text-purple-500 hover:text-purple-700'}">
+                  ${r.overridden ? '🔓' : '✏️'}</button>` : ''}
             </td>
           </tr>`).join('')}
       </tbody>
@@ -352,18 +377,11 @@ function updateRegisters(state) {
   }
 }
 
-function updateCell(regType, addr, raw) {
+function updateCell(regType, addr, displayValue) {
   const el = document.getElementById(`val-${regType}-${addr}`);
   if (!el) return;
 
-  const addrNum = Number(addr);
-  // 상태코드 레지스터면 이름으로 변환
-  let text;
-  if (VALUES_MAP_ADDRS.has(addrNum) && STATUS_NAMES[raw] !== undefined) {
-    text = STATUS_NAMES[raw];
-  } else {
-    text = String(raw);
-  }
+  const text = String(displayValue);
 
   if (el.textContent !== text) {
     el.textContent = text;
@@ -372,13 +390,13 @@ function updateCell(regType, addr, raw) {
   }
 
   // 상태 배지 갱신
+  const addrNum = Number(addr);
   const prefix = STATUS_ADDR_TO_PREFIX[addrNum];
   if (prefix) {
     const badge = document.getElementById(`badge-${prefix}`);
     if (badge) {
-      const statusText = STATUS_NAMES[raw] || String(raw);
-      badge.textContent = statusText;
-      badge.className = `text-xs px-2 py-0.5 rounded font-mono ${getStatusColor(statusText)}`;
+      badge.textContent = text;
+      badge.className = `text-xs px-2 py-0.5 rounded font-mono ${getStatusColor(text)}`;
     }
   }
 }
@@ -422,6 +440,51 @@ async function submitEdit() {
     alert(`오류: ${err.detail}`);
   }
   closeModal();
+}
+
+// ── Override Modal ────────────────────────────────────────────
+let overrideMeta = null;
+
+function openOverride(unitId, regType, address, name, currentRaw, isOverridden) {
+  overrideMeta = { unitId, regType, address };
+  document.getElementById('ovr-modal-title').textContent = `센서 수동 제어: ${name}`;
+  document.getElementById('ovr-modal-desc').textContent = `Unit ${unitId} / ${regType} / addr ${address}`;
+  document.getElementById('ovr-modal-input').value = currentRaw;
+  document.getElementById('ovr-release-btn').classList.toggle('hidden', !isOverridden);
+  document.getElementById('override-modal').classList.remove('hidden');
+  document.getElementById('ovr-modal-input').focus();
+}
+
+function closeOverrideModal() {
+  document.getElementById('override-modal').classList.add('hidden');
+  overrideMeta = null;
+}
+
+async function submitOverride() {
+  if (!overrideMeta) return;
+  const val = parseFloat(document.getElementById('ovr-modal-input').value);
+  const { unitId, regType, address } = overrideMeta;
+  const res = await fetch(`/api/devices/${unitId}/registers/${regType}/${address}/override`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ value: val }),
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    alert(`오류: ${err.detail}`);
+  }
+  closeOverrideModal();
+  loadDevice(currentUnitId);
+}
+
+async function releaseOverride() {
+  if (!overrideMeta) return;
+  const { unitId, regType, address } = overrideMeta;
+  await fetch(`/api/devices/${unitId}/registers/${regType}/${address}/override`, {
+    method: 'DELETE',
+  });
+  closeOverrideModal();
+  loadDevice(currentUnitId);
 }
 
 // ── Coil Toggle ───────────────────────────────────────────────
@@ -483,7 +546,9 @@ function clearLogs() {
 }
 
 // 모달 ESC 닫기
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeModal(); closeOverrideModal(); }
+});
 </script>
 </body>
 </html>

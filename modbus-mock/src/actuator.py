@@ -197,15 +197,15 @@ class DamperStateMachine(ActuatorStateMachine):
     async def tick(self) -> None:
         unit = self._m.unit_id
 
-        # 1) 명령 레지스터 읽기: [cmd, opid, time_h, time_l]
-        cmd_regs = await self._read_regs(unit, self._m.cmd_addr, 4)
-        cmd, opid, time_h, time_l = cmd_regs
+        # 1) 명령 레지스터 읽기: [cmd, opid, time_lo, time_hi, position]
+        cmd_regs = await self._read_regs(unit, self._m.cmd_addr, 5)
+        cmd, opid, time_lo, time_hi, position = cmd_regs
 
         # 2) 새 명령 감지
         if opid != 0 and opid != self._last_opid:
             self._last_opid = opid
-            duration = _join32(time_h, time_l)
-            self._handle_command(cmd, opid, duration)
+            duration = _join32(time_lo, time_hi)
+            self._handle_command(cmd, opid, duration, position)
 
         # 3) 개도율 변화 + 타이머
         if self._status == STATUS_OPENING:
@@ -253,7 +253,7 @@ class DamperStateMachine(ActuatorStateMachine):
             return self._degree <= 0.0
         return False
 
-    def _handle_command(self, cmd: int, opid: int, duration: int) -> None:
+    def _handle_command(self, cmd: int, opid: int, duration: int, position: int = 0) -> None:
         self._target_degree = None
 
         if cmd == CMD_OPEN:
@@ -277,8 +277,8 @@ class DamperStateMachine(ActuatorStateMachine):
             logger.info("[%s] TIMED_CLOSE %ds (opid=%d)", self._m.name, duration, opid)
 
         elif cmd == CMD_SET_POSITION:
-            # duration 필드를 target degree(%)로 사용
-            target = min(100, max(0, duration))
+            # 5번째 레지스터(position)를 target degree(%)로 사용
+            target = min(100, max(0, position))
             self._target_degree = float(target)
             if self._degree < target:
                 self._status = STATUS_OPENING
@@ -315,20 +315,24 @@ class NutrientStateMachine(ActuatorStateMachine):
         self._supply_duration: int = 0  # SUPPLYING 단계 전체 시간
         self._target_ec: float = 0.0
         self._target_ph: float = 0.0
+        self._zone: int = 0  # 관수구역
+        self._error_code: int = 0
 
     async def tick(self) -> None:
         unit = self._m.unit_id
 
-        # 1) 명령 레지스터 읽기: [cmd, opid, time_lo, time_hi, ec_lo, ec_hi, ph_lo, ph_hi]
-        cmd_regs = await self._read_regs(unit, self._m.cmd_addr, 8)
+        # 1) 명령 레지스터 읽기: [cmd, opid, zone, area, time_lo, time_hi, ec_lo, ec_hi, ph_lo, ph_hi]
+        cmd_regs = await self._read_regs(unit, self._m.cmd_addr, 10)
         cmd, opid = cmd_regs[0], cmd_regs[1]
+        zone, area = cmd_regs[2], cmd_regs[3]
 
         # 2) 새 명령 감지
         if opid != 0 and opid != self._last_opid:
             self._last_opid = opid
-            duration = _join32(cmd_regs[2], cmd_regs[3])
-            ec_raw = _join32(cmd_regs[4], cmd_regs[5])
-            ph_raw = _join32(cmd_regs[6], cmd_regs[7])
+            duration = _join32(cmd_regs[4], cmd_regs[5])
+            ec_raw = _join32(cmd_regs[6], cmd_regs[7])
+            ph_raw = _join32(cmd_regs[8], cmd_regs[9])
+            self._zone = zone
             self._handle_command(cmd, opid, duration, ec_raw, ph_raw)
 
         # 3) 페이즈 진행
@@ -369,11 +373,11 @@ class NutrientStateMachine(ActuatorStateMachine):
                 self._remain = 0
                 logger.info("[%s] FINISHING → READY", self._m.name)
 
-        # 4) 상태 레지스터 갱신: [opid, status, remain_lo, remain_hi, ec_lo, ec_hi]
+        # 4) 상태 레지스터 갱신: [status, zone, error_code, opid, remain_h, remain_l]
         r_lo, r_hi = _split32(max(0, self._remain))
-        ec_lo, ec_hi = _split32(int(self._target_ec * 100))  # EC * 100 정수로 저장
         await self._write_regs(unit, self._m.status_addr, [
-            self._last_opid, self._status, r_lo, r_hi, ec_lo, ec_hi
+            self._status, self._zone, self._error_code,
+            self._last_opid, r_lo, r_hi
         ])
 
     async def _simulate_sensors(self) -> None:

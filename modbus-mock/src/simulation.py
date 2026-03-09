@@ -211,6 +211,9 @@ class SimulationEngine:
         self._strategies: Dict[Tuple[int, RegisterType, int], SimulationStrategy] = {}
         self._build_strategies()
 
+        # 수동 오버라이드된 레지스터 — 시뮬레이션 스킵
+        self._overrides: set[Tuple[int, RegisterType, int]] = set()
+
         # 액추에이터 상태 머신
         self._actuators: List[ActuatorStateMachine] = build_actuators(store)
 
@@ -253,6 +256,23 @@ class SimulationEngine:
     def is_paused(self) -> bool:
         return self._paused
 
+    def add_override(self, unit_id: int, reg_type: RegisterType, address: int) -> None:
+        key = (unit_id, reg_type, address)
+        self._overrides.add(key)
+        logger.info("Override ON: unit=%d type=%s addr=%d", unit_id, reg_type.value, address)
+
+    def remove_override(self, unit_id: int, reg_type: RegisterType, address: int) -> None:
+        key = (unit_id, reg_type, address)
+        self._overrides.discard(key)
+        logger.info("Override OFF: unit=%d type=%s addr=%d", unit_id, reg_type.value, address)
+
+    def is_overridden(self, unit_id: int, reg_type: RegisterType, address: int) -> bool:
+        return (unit_id, reg_type, address) in self._overrides
+
+    @property
+    def overrides(self) -> list:
+        return [{"unit_id": u, "reg_type": r.value, "address": a} for u, r, a in self._overrides]
+
     async def _run(self) -> None:
         self._last_tick = time.monotonic()
         while True:
@@ -280,6 +300,8 @@ class SimulationEngine:
                     if cfg.simulation is None:
                         continue
                     key = (dev.unit_id, reg_type, cfg.address)
+                    if key in self._overrides:
+                        continue
                     strategy = self._strategies.get(key)
                     if strategy is None:
                         continue

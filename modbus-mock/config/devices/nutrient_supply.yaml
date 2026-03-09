@@ -65,17 +65,11 @@ holding_registers:
 
   # ═══════════════════════════════════════
   # 양액기 상태 영역 (addr 401-406)
-  # [opid, status, time_high, time_low, ec_high, ec_low]
+  # [status, zone, error_code, opid, remain_h, remain_l]
   # status: 0=READY, 1=ERROR, 401=PREPARING, 402=SUPPLYING, 403=FINISHING
   # ═══════════════════════════════════════
 
   - address: 401
-    name: "양액기-opid"
-    type: uint16
-    default: 0
-    writable: false
-
-  - address: 402
     name: "양액기-상태"
     type: uint16
     default: 0
@@ -87,33 +81,39 @@ holding_registers:
       402: "SUPPLYING"
       403: "FINISHING"
 
+  - address: 402
+    name: "양액기-관수구역"
+    type: uint16
+    default: 0
+    writable: false
+
   - address: 403
-    name: "양액기-잔여시간H"
+    name: "양액기-에러코드"
     type: uint16
     default: 0
     writable: false
 
   - address: 404
-    name: "양액기-잔여시간L"
+    name: "양액기-opid"
     type: uint16
     default: 0
     writable: false
 
   - address: 405
-    name: "양액기-설정EC-H"
+    name: "양액기-잔여시간H"
     type: uint16
     default: 0
     writable: false
 
   - address: 406
-    name: "양액기-설정EC-L"
+    name: "양액기-잔여시간L"
     type: uint16
     default: 0
     writable: false
 
   # ═══════════════════════════════════════
   # 명령 쓰기 영역 (addr 504+)
-  # [cmd, opid, time_h, time_l, ec_h, ec_l, ph_h, ph_l]
+  # [cmd, opid, zone, area, time_lo, time_hi, ec_lo, ec_hi, ph_lo, ph_hi]
   # ═══════════════════════════════════════
 
   - address: 504
@@ -129,37 +129,49 @@ holding_registers:
     writable: true
 
   - address: 506
-    name: "양액기-시간H"
+    name: "양액기-관수구역"
     type: uint16
     default: 0
     writable: true
 
   - address: 507
-    name: "양액기-시간L"
+    name: "양액기-관수면적"
     type: uint16
     default: 0
     writable: true
 
   - address: 508
-    name: "양액기-EC-H"
+    name: "양액기-시간L"
     type: uint16
     default: 0
     writable: true
 
   - address: 509
-    name: "양액기-EC-L"
+    name: "양액기-시간H"
     type: uint16
     default: 0
     writable: true
 
   - address: 510
-    name: "양액기-pH-H"
+    name: "양액기-EC-L"
     type: uint16
     default: 0
     writable: true
 
   - address: 511
+    name: "양액기-EC-H"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 512
     name: "양액기-pH-L"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 513
+    name: "양액기-pH-H"
     type: uint16
     default: 0
     writable: true

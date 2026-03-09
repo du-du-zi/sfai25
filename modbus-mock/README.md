@@ -107,6 +107,47 @@ r = c.read_holding_registers(401, count=6, device_id=5)
 센서값은 자동으로 변동합니다 (random_walk, sine_wave 등).
 웹 대시보드에서 실시간 확인 및 수동 값 변경이 가능합니다.
 
+## KSB7958 테스트 클라이언트 연결
+
+Mock 서버로 `KSB7958/` 테스트 코드를 사용하려면 `KSB7958/conf.json`의 IP를 localhost로 변경해야 합니다.
+
+```json
+{
+    "modbus_ip": "127.0.0.1",
+    "modbus_port": 502
+}
+```
+
+> 실제 장비에 연결할 때는 원래 IP(예: `192.168.0.10`)로 되돌려야 합니다.
+
+테스트 실행:
+
+```bash
+cd KSB7958
+python3 kstest_cli.py switch           # 스위치 전체 테스트
+python3 kstest_cli.py retractable      # 개폐장치 전체 테스트
+python3 kstest_cli.py nutsupply        # 양액기 테스트
+python3 kstest_cli.py switch --device 0  # FCU팬만 테스트
+```
+
+## 센서 수동 오버라이드
+
+웹 대시보드에서 내부 센서(Unit 3) 등의 값을 수동으로 고정할 수 있습니다.
+
+- 센서 옆 ✏️ 클릭 → 값 입력 → "수동 설정" → 시뮬레이션 중단, 해당 값 고정
+- "자동 복귀" 버튼으로 다시 시뮬레이션 재개
+
+REST API로도 제어 가능합니다:
+
+```bash
+# 내부 온도를 30.0으로 고정
+curl -X PUT http://localhost:8080/api/devices/3/registers/holding/203/override \
+  -H 'Content-Type: application/json' -d '{"value": 30.0}'
+
+# 자동 시뮬레이션 복귀
+curl -X DELETE http://localhost:8080/api/devices/3/registers/holding/203/override
+```
+
 ## 설정
 
 `config/server.yaml`에서 포트 등을 변경할 수 있습니다.

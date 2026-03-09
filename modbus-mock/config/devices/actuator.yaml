@@ -468,7 +468,13 @@ holding_registers:
     default: 0
     writable: true
 
-  # --- 천창우 명령 (572-575) ---
+  - address: 571
+    name: "천창좌-명령위치"
+    type: uint16
+    default: 0
+    writable: true
+
+  # --- 천창우 명령 (572-576) ---
   - address: 572
     name: "천창우-명령"
     type: uint16
@@ -493,7 +499,13 @@ holding_registers:
     default: 0
     writable: true
 
-  # --- 스크린 명령 (577-580) ---
+  - address: 576
+    name: "천창우-명령위치"
+    type: uint16
+    default: 0
+    writable: true
+
+  # --- 스크린 명령 (577-581) ---
   - address: 577
     name: "스크린-명령"
     type: uint16
@@ -518,7 +530,13 @@ holding_registers:
     default: 0
     writable: true
 
-  # --- 보온커튼 명령 (582-585) ---
+  - address: 581
+    name: "스크린-명령위치"
+    type: uint16
+    default: 0
+    writable: true
+
+  # --- 보온커튼 명령 (582-586) ---
   - address: 582
     name: "보온커튼-명령"
     type: uint16
@@ -539,6 +557,12 @@ holding_registers:
 
   - address: 585
     name: "보온커튼-명령시간H"
+    type: uint16
+    default: 0
+    writable: true
+
+  - address: 586
+    name: "보온커튼-명령위치"
     type: uint16
     default: 0
     writable: true

@@ -32,6 +32,10 @@ def _get_devices(request: Request) -> list:
     return request.app.state.devices_meta
 
 
+def _get_sim_engine(request: Request):
+    return request.app.state.sim_engine
+
+
 # ─────────────────────────────────────────────────────────────────
 # 기기 목록 / 상세
 # ─────────────────────────────────────────────────────────────────
@@ -70,9 +74,14 @@ async def get_device(unit_id: int, request: Request) -> dict:
     except UnitNotFoundError:
         raise HTTPException(status_code=404, detail=f"Unit {unit_id} not found")
 
-    def build_reg_list(regs, raw_dict: dict) -> List[dict]:
+    engine = _get_sim_engine(request)
+
+    def build_reg_list(regs, raw_dict: dict, reg_type_str: str) -> List[dict]:
         result = []
+        rt = REG_TYPE_MAP[reg_type_str]
         for cfg in regs:
+            has_sim = cfg.simulation is not None and cfg.simulation.type != "fixed"
+            overridden = engine.is_overridden(dev.unit_id, rt, cfg.address) if has_sim else False
             if cfg.type == "float32":
                 # float32: 2 워드 디코딩 → 실제 float 값
                 w0 = raw_dict.get(cfg.address, 0)
@@ -89,6 +98,8 @@ async def get_device(unit_id: int, request: Request) -> dict:
                     "display_value": display,
                     "unit": cfg.unit,
                     "writable": cfg.writable,
+                    "has_simulation": has_sim,
+                    "overridden": overridden,
                     "description": cfg.description,
                     "scale": cfg.scale,
                 })
@@ -102,6 +113,8 @@ async def get_device(unit_id: int, request: Request) -> dict:
                     "display_value": cfg.display_value(raw),
                     "unit": cfg.unit,
                     "writable": cfg.writable,
+                    "has_simulation": has_sim,
+                    "overridden": overridden,
                     "description": cfg.description,
                     "scale": cfg.scale,
                 })
@@ -111,8 +124,8 @@ async def get_device(unit_id: int, request: Request) -> dict:
         "unit_id": dev.unit_id,
         "name": dev.name,
         "description": dev.description,
-        "holding_registers": build_reg_list(dev.holding_registers, state["holding_registers"]),
-        "input_registers": build_reg_list(dev.input_registers, state["input_registers"]),
+        "holding_registers": build_reg_list(dev.holding_registers, state["holding_registers"], "holding"),
+        "input_registers": build_reg_list(dev.input_registers, state["input_registers"], "input"),
         "coils": [
             {
                 "address": cfg.address,
@@ -228,8 +241,58 @@ async def resume_simulation(request: Request) -> dict:
 
 @router.get("/simulation/status")
 async def simulation_status(request: Request) -> dict:
-    paused = request.app.state.sim_engine.is_paused
-    return {"status": "paused" if paused else "running"}
+    engine = _get_sim_engine(request)
+    paused = engine.is_paused
+    return {"status": "paused" if paused else "running", "overrides": engine.overrides}
+
+
+# ─────────────────────────────────────────────────────────────────
+# 센서 수동 오버라이드
+# ─────────────────────────────────────────────────────────────────
+
+class OverrideBody(BaseModel):
+    value: Any
+
+
+@router.put("/devices/{unit_id}/registers/{reg_type}/{address}/override")
+async def override_register(
+    unit_id: int,
+    reg_type: str,
+    address: int,
+    body: OverrideBody,
+    request: Request,
+) -> dict:
+    """센서 값을 수동으로 설정하고 시뮬레이션에서 제외"""
+    store = _get_store(request)
+    engine = _get_sim_engine(request)
+    rt = _resolve_reg_type(reg_type)
+    cfg = store.get_register_config(unit_id, rt, address)
+
+    if cfg is None:
+        raise HTTPException(status_code=404, detail=f"Register {address} not found")
+
+    try:
+        words = cfg.encode(body.value)
+        await store.write_raw(unit_id, rt, address, words)
+        engine.add_override(unit_id, rt, address)
+    except UnitNotFoundError:
+        raise HTTPException(status_code=404, detail=f"Unit {unit_id} not found")
+
+    return {"success": True, "overridden": True, "raw_value": body.value}
+
+
+@router.delete("/devices/{unit_id}/registers/{reg_type}/{address}/override")
+async def release_override(
+    unit_id: int,
+    reg_type: str,
+    address: int,
+    request: Request,
+) -> dict:
+    """수동 오버라이드 해제 → 시뮬레이션 재개"""
+    engine = _get_sim_engine(request)
+    rt = _resolve_reg_type(reg_type)
+    engine.remove_override(unit_id, rt, address)
+    return {"success": True, "overridden": False}
 
 
 # ─────────────────────────────────────────────────────────────────
